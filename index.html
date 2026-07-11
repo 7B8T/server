@@ -3,119 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FR server</title>
+    <title>FR Server</title>
     <style>
         * {
             box-sizing: border-box;
         }
         body {
-            background-color: #0c0c0c;
-            color: #cccccc;
+            background-color: #000000;
+            color: #aaaaaa;
             font-family: 'Consolas', 'Courier New', Courier, monospace;
             margin: 0;
-            padding: 15px;
+            padding: 10px;
             overflow: hidden;
             height: 100vh;
+            width: 100vw;
         }
-        /* 模擬視窗外框 */
+        /* 全螢幕黑視窗 */
         #console-window {
             width: 100%;
             height: 100%;
-            border: 1px solid #333;
             background-color: #000000;
-            box-shadow: 0 0 20px rgba(0, 255, 0, 0.05);
             display: flex;
             flex-direction: column;
-        }
-        /* 標題列 */
-        #title-bar {
-            background-color: #202020;
-            padding: 8px 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #333;
-            user-select: none;
-        }
-        .title {
-            font-size: 13px;
-            color: #ffffff;
-        }
-        .window-controls span {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            margin-left: 6px;
-            border-radius: 50%;
-            background-color: #444;
         }
         /* Log 顯示區域 */
         #log-area {
             flex: 1;
-            padding: 15px;
+            padding: 5px;
             overflow-y: auto;
-            font-size: 14px;
-            line-height: 1.5;
+            font-size: 13px;
+            line-height: 1.4;
         }
-        /* 顏色樣式 */
+        /* 更專業的終端機顏色定義 */
         .info { color: #ffffff; }
-        .warn { color: #e6a23c; font-weight: bold; }
-        .error { color: #f56c6c; font-weight: bold; background-color: rgba(245, 108, 108, 0.1); }
-        .success { color: #67c23a; }
-        .tech { color: #00a3ff; }
+        .warn { color: #d7af5f; }
+        .error { color: #ff5f5f; font-weight: bold; }
+        .success { color: #5faf5f; }
+        .tech { color: #5fafd7; }
+        .matrix { color: #00ff00; font-weight: bold; text-shadow: 0 0 2px #00ff00; }
         
         /* 輸入區域 */
         #input-area {
             display: none;
             align-items: center;
-            padding: 10px 15px;
-            background-color: #050505;
-            border-top: 1px solid #222;
+            padding: 5px;
+            background-color: #000000;
+            border-top: 1px solid #1a1a1a;
         }
         #prompt-symbol {
-            color: #67c23a;
+            color: #5faf5f;
             font-weight: bold;
-            margin-right: 10px;
+            margin-right: 8px;
         }
         #user-input {
             background: transparent;
             border: none;
-            color: #67c23a;
+            color: #5faf5f;
             font-family: inherit;
-            font-size: 14px;
+            font-size: 13px;
             flex: 1;
             outline: none;
-        }
-        /* 游標閃爍效果 */
-        .cursor {
-            display: inline-block;
-            width: 8px;
-            height: 15px;
-            background-color: #67c23a;
-            animation: blink 0.7s infinite;
-        }
-        @keyframes blink {
-            0%, 100% { opacity: 0; }
-            50% { opacity: 1; }
         }
     </style>
 </head>
 <body>
 
 <div id="console-window">
-    <div id="title-bar">
-        <div class="title">管理者模式: Spigot-Hyperion-Cluster-Node_01 (Running...)</div>
-        <div class="window-controls">
-            <span style="background-color: #ff5f56;"></span>
-            <span style="background-color: #ffbd2e;"></span>
-            <span style="background-color: #27c93f;"></span>
-        </div>
-    </div>
-    
-    <div id="log-area" id="log-area"></div>
+    <div id="log-area"></div>
     
     <div id="input-area">
-        <span id="prompt-symbol">admin@hyperion-node1:~$</span>
+        <span id="prompt-symbol">root@srv-node-04:~#</span>
         <input type="text" id="user-input" autofocus autocomplete="off">
     </div>
 </div>
@@ -125,139 +82,169 @@
     const inputArea = document.getElementById('input-area');
     const userInput = document.getElementById('user-input');
 
-    // 各種看起來超專業、高科技的 Log 範本
+    // 硬核高科技與真實伺服器 Log 範本
     const logTemplates = [
-        { type: 'info', text: 'Loading Minecraft region files for dimension 0 (Overworld)...' },
-        { type: 'info', text: 'Preparing spawn area: {PERCENT}%' },
-        { type: 'success', text: 'Successfully synchronized with BungeeCord proxy cluster node.' },
-        { type: 'tech', text: 'Connecting to Redis cache pipeline server at 10.0.85.12...' },
-        { type: 'success', text: 'Database query executed seamlessly. 0 ms latency.' },
-        { type: 'warn', text: 'Player "Xx_DarkShadow_xX" initiated a high-frequency packet stream. Anti-Cheat analyzing...' },
-        { type: 'info', text: 'Garbage Collector running: Freed {MEM}MB of heap memory.' },
-        { type: 'tech', text: '[AI-Defense] Analyzing pattern anomalies in network layer-4 routing.' },
-        { type: 'info', text: 'Asynchronous chunk saving completed. 4096 regions updated on NVMe array.' },
-        { type: 'error', text: 'Failed to bind port 25565 on secondary IP interface. Attempting automatic failover...' },
-        { type: 'success', text: 'Failover successful. Traffic rerouted to secondary gateway.' },
-        { type: 'info', text: 'Current TPS: 20.00 - Memory Usage: {MEM_USE}/32GB - Entities: {ENTITIES}' },
-        { type: 'tech', text: 'Deploying quantum-encryption handshake protocol for incoming connection from {IP}...' },
-        { type: 'warn', text: 'High packet loss detected on upstream provider backbone. Dynamic buffering enabled.' },
-        { type: 'info', text: 'Generating hyper-dimensional map chunks: index {INDEX}' }
+        { type: 'info', text: 'RegionFileCache: total open region files: {RAND_100}' },
+        { type: 'info', text: 'Server thread/INFO: Preparing start region for dimension minecraft:overworld' },
+        { type: 'success', text: 'Asynchronous Chunk Scheduler Framework initialized successfully.' },
+        { type: 'tech', text: 'JVM GC: [G1 Ergo_Gc (Garbage Collection)] Freed {MEM_FREED}M heap in {LATENCY}ms.' },
+        { type: 'tech', text: 'Netty-Epoll-EventLoop-3-1: Channel pipeline flushed. Active epoll descriptors: {RAND_999}' },
+        { type: 'warn', text: 'Server thread/WARN: Can\'t keep up! Is the server overloaded? Running {LATENCY}ms or {TICKS} ticks behind' },
+        { type: 'info', text: 'Authentication-Thread_2: Profile lookup success for uuid={UUID}' },
+        { type: 'success', text: 'Database-Pool-1: Connection keep-alive verified (ping 0.82ms).' },
+        { type: 'error', text: 'PacketDecoderException: Illegal encrypted payload received from {IP}. Connection dropped.' },
+        { type: 'tech', text: '[AntiDDOS] Threshold monitoring: Layer 7 mitigation protocol engaged dynamically.' },
+        { type: 'info', text: 'Server thread/INFO: Current TPS = {TPS}. Memory: {MEM_USE} GB / 64.00 GB' },
+        { type: 'tech', text: 'HikariPool-1 - Audit: Master node sync status: COMPLIANT. Off-heap cache warm.' },
+        { type: 'warn', text: 'Worker-Thread-14: Delayed packet injection detected from protocol version 763. Buffering.' },
+        { type: 'info', text: 'Server thread/INFO: Compacting chunk data structures at block coordinate [{COORD}]' }
     ];
 
-    // 取得時間戳記
+    // 專門為了輸入 67 準備的超級爆洗專用 Log 範本
+    const overloadTemplates = [
+        "CRITICAL_OVERCLOCK_SEQUENCE_ACTIVATED",
+        "DUMPING_KERNEL_REGISTERS_0x00F3A4B9_0x0012C7E4",
+        "EXTRACTING_PARALLEL_DATA_STREAMS_FROM_SECTOR_{RAND_999}",
+        "MEM_CORRECTION_MATRIX: SUCCESS_REALLOCATING_{RAND_999}_PAGES",
+        "INJECTING_PAYLOAD_BYTECODE_INTO_CORE_SCHEDULER_V2",
+        "BYPASSING_FIREWALL_INTEGRITY_CHECK_INTERFACE_ETH0",
+        "SYNCING_CRYPTOGRAPHIC_HASHES_SHA256_NODE_{RAND_100}",
+        "ALGORITHMIC_COMPRESSION_RATIO: {TPS}:1_ENCODING_STREAM",
+        "SYS_OVERFLOW_WARNING: THREAD_POOL_BURST_CAPACITY_REACHED"
+    ];
+
     function getTimestamp() {
         const now = new Date();
         return `[${now.toTimeString().split(' ')[0]}] `;
     }
 
-    // 隨機產生假資料
     function generateLog() {
         const template = logTemplates[Math.floor(Math.random() * logTemplates.length)];
         let text = template.text;
 
-        // 取代變數，讓資料看起來是活的
-        text = text.replace('{PERCENT}', Math.floor(Math.random() * 100));
-        text = text.replace('{MEM}', Math.floor(Math.random() * 400 + 100));
-        text = text.replace('{MEM_USE}', (Math.random() * 10 + 4).toFixed(2));
-        text = text.replace('{ENTITIES}', Math.floor(Math.random() * 1500 + 200));
-        text = text.replace('{INDEX}', Math.floor(Math.random() * 99999));
-        text = text.replace('{IP}', `192.168.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`);
+        // 數值隨機取代
+        text = text.replace('{RAND_100}', Math.floor(Math.random() * 100));
+        text = text.replace('{RAND_999}', Math.floor(Math.random() * 900 + 100));
+        text = text.replace('{MEM_FREED}', Math.floor(Math.random() * 800 + 200));
+        text = text.replace('{LATENCY}', Math.floor(Math.random() * 45 + 5));
+        text = text.replace('{TICKS}', Math.floor(Math.random() * 60 + 20));
+        text = text.replace('{TPS}', (20.00 - Math.random() * 0.15).toFixed(2));
+        text = text.replace('{MEM_USE}', (Math.random() * 12 + 18).toFixed(2));
+        text = text.replace('{IP}', `172.16.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`);
+        text = text.replace('{COORD}', `${Math.floor(Math.random()*5000)}, ${Math.floor(Math.random()*5000)}`);
+        text = text.replace('{UUID}', Math.random().toString(36).substring(2, 10) + '-' + Math.random().toString(36).substring(2, 6));
 
-        // 建立 HTML 節點
         const line = document.createElement('div');
         line.className = template.type;
-        
-        // 前置字串
-        let prefix = '[INFO] ';
-        if (template.type === 'warn') prefix = '[WARN] ';
-        if (template.type === 'error') prefix = '[FATAL] ';
-        if (template.type === 'tech') prefix = '[SYSTEM] ';
-
-        line.innerText = getTimestamp() + prefix + text;
+        line.innerText = getTimestamp() + text;
         logArea.appendChild(line);
+        logArea.scrollTop = logArea.scrollHeight;
+    }
 
-        // 自動滾動到最底部
+    // 執行輸入 67 的瘋狂爆洗
+    function generateOverloadLog() {
+        const template = overloadTemplates[Math.floor(Math.random() * overloadTemplates.length)];
+        let text = template;
+        text = text.replace('{RAND_999}', Math.floor(Math.random() * 900 + 100));
+        text = text.replace('{RAND_100}', Math.floor(Math.random() * 100));
+        text = text.replace('{TPS}', Math.floor(Math.random() * 9999));
+
+        const line = document.createElement('div');
+        line.className = 'matrix'; // 使用駭客綠色矩陣光芒
+        line.innerText = getTimestamp() + `[OVERLOAD] >> ` + text;
+        logArea.appendChild(line);
         logArea.scrollTop = logArea.scrollHeight;
     }
 
     let isRunning = true;
     let timer = null;
 
-    // 主迴圈控管
     function loop() {
         if (!isRunning) return;
 
         generateLog();
 
-        // 隨機設定下一行 log 的跑出時間 (50毫秒~400毫秒)，看起來更有點對點運算的動態感
-        let nextDelay = Math.random() * 350 + 50;
+        // 真正的終端機刷新時間是不規則的
+        let nextDelay = Math.random() * 250 + 30;
 
-        // 隨機機率觸發「暫停讓用戶輸入」 (大約 3% 機率)
-        if (Math.random() < 0.03) {
+        // 大約 4% 機率自動觸發暫停
+        if (Math.random() < 0.04) {
             triggerPause();
         } else {
             timer = setTimeout(loop, nextDelay);
         }
     }
 
-    // 觸發暫停，等待輸入
     function triggerPause() {
         isRunning = false;
         clearTimeout(timer);
 
-        // 新增一行系統提示
         const alertLine = document.createElement('div');
         alertLine.className = 'warn';
-        alertLine.innerText = getTimestamp() + '[SYSTEM] Awaiting administrator operational manual confirmation... (AWAITING_INPUT)';
+        alertLine.innerText = getTimestamp() + 'Server thread/WARN: Console awaiting operator terminal command... (status: STALL_AWAIT)';
         logArea.appendChild(alertLine);
         logArea.scrollTop = logArea.scrollHeight;
 
-        // 顯示輸入框並自動聚焦
         inputArea.style.display = 'flex';
         userInput.value = '';
-        setTimeout(() => userInput.focus(), 50);
+        setTimeout(() => userInput.focus(), 20);
     }
 
-    // 監聽 Enter 鍵輸入
     userInput.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
-            const command = userInput.value;
-            
-            // 隱藏輸入框
+            const command = userInput.value.trim();
             inputArea.style.display = 'none';
 
-            // 把使用者輸入的假指令印回畫面上
+            // 印出用戶打的指令
             const userLine = document.createElement('div');
             userLine.className = 'success';
-            userLine.innerText = getTimestamp() + `[COMMAND] Executing overrides: "${command || 'sys-continue'}"`;
+            userLine.innerText = getTimestamp() + `[CONSOLE_INPUT]執行指令: "${command || 'continue'}"`;
             logArea.appendChild(userLine);
 
-            const okLine = document.createElement('div');
-            okLine.className = 'success';
-            okLine.innerText = getTimestamp() + '[SYSTEM] Integrity verified. Resuming core cluster main loop...';
-            logArea.appendChild(okLine);
+            if (command === '67') {
+                // 觸發密碼：爆洗 3 秒鐘！
+                const warnLine = document.createElement('div');
+                warnLine.className = 'error';
+                warnLine.innerText = getTimestamp() + '!! [DANGER] COMMAND CODE 67 DETECTED. FORCING CORE DEFRAGMENTATION INSTANTLY !!';
+                logArea.appendChild(warnLine);
 
-            // 恢復執行
-            isRunning = true;
-            timer = setTimeout(loop, 500);
+                // 設定高頻率爆洗定案
+                let overloadInterval = setInterval(generateOverloadLog, 5); // 每 5 毫秒洗一行
+
+                // 3秒後關閉爆洗，恢復原本的正常跑馬燈
+                setTimeout(() => {
+                    clearInterval(overloadInterval);
+                    
+                    const recoveryLine = document.createElement('div');
+                    recoveryLine.className = 'success';
+                    recoveryLine.innerText = getTimestamp() + 'Server thread/INFO: Defragmentation complete. System kernel stable. Resuming main cluster...';
+                    logArea.appendChild(recoveryLine);
+
+                    isRunning = true;
+                    timer = setTimeout(loop, 400);
+                }, 3000);
+
+            } else {
+                // 普通輸入，正常恢復
+                isRunning = true;
+                timer = setTimeout(loop, 200);
+            }
         }
     });
 
-    // 點擊視窗內任何地方都強制聚焦到輸入框
     document.body.addEventListener('click', () => {
         if (!isRunning) userInput.focus();
     });
 
-    // 啟動！
-    // 剛開網頁時先跑一些初始化的假訊息
+    // 炫酷的開機畫面效果
     setTimeout(() => {
-        logArea.innerHTML = `<div>${getTimestamp()} [BOOT] Core Engine initialization sequence started...</div>`;
-        setTimeout(() => { logArea.innerHTML += `<div>${getTimestamp()} [BOOT] Allocating 32768MB Virtual Machine Heap Page...</div>`; }, 200);
-        setTimeout(() => { logArea.innerHTML += `<div>${getTimestamp()} [BOOT] Binding kernel hooks to multi-threaded scheduler...</div>`; }, 400);
+        logArea.innerHTML = `<div class="success">[BOOT] Loading Purpur Server version 1.21-R0.1-SNAPSHOT (Git: c3a4b1e)</div>`;
+        setTimeout(() => { logArea.innerHTML += `<div class="success">[BOOT] Using 24 threads for Asynchronous Chunk I/O</div>`; }, 150);
+        setTimeout(() => { logArea.innerHTML += `<div class="tech">[BOOT] Initializing Advanced Anti-Malware Kernel Interceptor...</div>`; }, 300);
+        setTimeout(() => { logArea.innerHTML += `<div class="info">[BOOT] Opening server on *:25565</div>`; }, 450);
         setTimeout(() => { timer = setTimeout(loop, 600); }, 600);
     }, 100);
 
 </script>
 </body>
 </html>
-
