@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FR server</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #0c0c0c;
+            color: #cccccc;
+            font-family: 'Consolas', 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 15px;
+            overflow: hidden;
+            height: 100vh;
+        }
+        /* 模擬視窗外框 */
+        #console-window {
+            width: 100%;
+            height: 100%;
+            border: 1px solid #333;
+            background-color: #000000;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        /* 標題列 */
+        #title-bar {
+            background-color: #202020;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            user-select: none;
+        }
+        .title {
+            font-size: 13px;
+            color: #ffffff;
+        }
+        .window-controls span {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-left: 6px;
+            border-radius: 50%;
+            background-color: #444;
+        }
+        /* Log 顯示區域 */
+        #log-area {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        /* 顏色樣式 */
+        .info { color: #ffffff; }
+        .warn { color: #e6a23c; font-weight: bold; }
+        .error { color: #f56c6c; font-weight: bold; background-color: rgba(245, 108, 108, 0.1); }
+        .success { color: #67c23a; }
+        .tech { color: #00a3ff; }
+        
+        /* 輸入區域 */
+        #input-area {
+            display: none;
+            align-items: center;
+            padding: 10px 15px;
+            background-color: #050505;
+            border-top: 1px solid #222;
+        }
+        #prompt-symbol {
+            color: #67c23a;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        #user-input {
+            background: transparent;
+            border: none;
+            color: #67c23a;
+            font-family: inherit;
+            font-size: 14px;
+            flex: 1;
+            outline: none;
+        }
+        /* 游標閃爍效果 */
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 15px;
+            background-color: #67c23a;
+            animation: blink 0.7s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="console-window">
+    <div id="title-bar">
+        <div class="title">管理者模式: Spigot-Hyperion-Cluster-Node_01 (Running...)</div>
+        <div class="window-controls">
+            <span style="background-color: #ff5f56;"></span>
+            <span style="background-color: #ffbd2e;"></span>
+            <span style="background-color: #27c93f;"></span>
+        </div>
+    </div>
+    
+    <div id="log-area" id="log-area"></div>
+    
+    <div id="input-area">
+        <span id="prompt-symbol">admin@hyperion-node1:~$</span>
+        <input type="text" id="user-input" autofocus autocomplete="off">
+    </div>
+</div>
+
+<script>
+    const logArea = document.getElementById('log-area');
+    const inputArea = document.getElementById('input-area');
+    const userInput = document.getElementById('user-input');
+
+    // 各種看起來超專業、高科技的 Log 範本
+    const logTemplates = [
+        { type: 'info', text: 'Loading Minecraft region files for dimension 0 (Overworld)...' },
+        { type: 'info', text: 'Preparing spawn area: {PERCENT}%' },
+        { type: 'success', text: 'Successfully synchronized with BungeeCord proxy cluster node.' },
+        { type: 'tech', text: 'Connecting to Redis cache pipeline server at 10.0.85.12...' },
+        { type: 'success', text: 'Database query executed seamlessly. 0 ms latency.' },
+        { type: 'warn', text: 'Player "Xx_DarkShadow_xX" initiated a high-frequency packet stream. Anti-Cheat analyzing...' },
+        { type: 'info', text: 'Garbage Collector running: Freed {MEM}MB of heap memory.' },
+        { type: 'tech', text: '[AI-Defense] Analyzing pattern anomalies in network layer-4 routing.' },
+        { type: 'info', text: 'Asynchronous chunk saving completed. 4096 regions updated on NVMe array.' },
+        { type: 'error', text: 'Failed to bind port 25565 on secondary IP interface. Attempting automatic failover...' },
+        { type: 'success', text: 'Failover successful. Traffic rerouted to secondary gateway.' },
+        { type: 'info', text: 'Current TPS: 20.00 - Memory Usage: {MEM_USE}/32GB - Entities: {ENTITIES}' },
+        { type: 'tech', text: 'Deploying quantum-encryption handshake protocol for incoming connection from {IP}...' },
+        { type: 'warn', text: 'High packet loss detected on upstream provider backbone. Dynamic buffering enabled.' },
+        { type: 'info', text: 'Generating hyper-dimensional map chunks: index {INDEX}' }
+    ];
+
+    // 取得時間戳記
+    function getTimestamp() {
+        const now = new Date();
+        return `[${now.toTimeString().split(' ')[0]}] `;
+    }
+
+    // 隨機產生假資料
+    function generateLog() {
+        const template = logTemplates[Math.floor(Math.random() * logTemplates.length)];
+        let text = template.text;
+
+        // 取代變數，讓資料看起來是活的
+        text = text.replace('{PERCENT}', Math.floor(Math.random() * 100));
+        text = text.replace('{MEM}', Math.floor(Math.random() * 400 + 100));
+        text = text.replace('{MEM_USE}', (Math.random() * 10 + 4).toFixed(2));
+        text = text.replace('{ENTITIES}', Math.floor(Math.random() * 1500 + 200));
+        text = text.replace('{INDEX}', Math.floor(Math.random() * 99999));
+        text = text.replace('{IP}', `192.168.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`);
+
+        // 建立 HTML 節點
+        const line = document.createElement('div');
+        line.className = template.type;
+        
+        // 前置字串
+        let prefix = '[INFO] ';
+        if (template.type === 'warn') prefix = '[WARN] ';
+        if (template.type === 'error') prefix = '[FATAL] ';
+        if (template.type === 'tech') prefix = '[SYSTEM] ';
+
+        line.innerText = getTimestamp() + prefix + text;
+        logArea.appendChild(line);
+
+        // 自動滾動到最底部
+        logArea.scrollTop = logArea.scrollHeight;
+    }
+
+    let isRunning = true;
+    let timer = null;
+
+    // 主迴圈控管
+    function loop() {
+        if (!isRunning) return;
+
+        generateLog();
+
+        // 隨機設定下一行 log 的跑出時間 (50毫秒~400毫秒)，看起來更有點對點運算的動態感
+        let nextDelay = Math.random() * 350 + 50;
+
+        // 隨機機率觸發「暫停讓用戶輸入」 (大約 3% 機率)
+        if (Math.random() < 0.03) {
+            triggerPause();
+        } else {
+            timer = setTimeout(loop, nextDelay);
+        }
+    }
+
+    // 觸發暫停，等待輸入
+    function triggerPause() {
+        isRunning = false;
+        clearTimeout(timer);
+
+        // 新增一行系統提示
+        const alertLine = document.createElement('div');
+        alertLine.className = 'warn';
+        alertLine.innerText = getTimestamp() + '[SYSTEM] Awaiting administrator operational manual confirmation... (AWAITING_INPUT)';
+        logArea.appendChild(alertLine);
+        logArea.scrollTop = logArea.scrollHeight;
+
+        // 顯示輸入框並自動聚焦
+        inputArea.style.display = 'flex';
+        userInput.value = '';
+        setTimeout(() => userInput.focus(), 50);
+    }
+
+    // 監聽 Enter 鍵輸入
+    userInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const command = userInput.value;
+            
+            // 隱藏輸入框
+            inputArea.style.display = 'none';
+
+            // 把使用者輸入的假指令印回畫面上
+            const userLine = document.createElement('div');
+            userLine.className = 'success';
+            userLine.innerText = getTimestamp() + `[COMMAND] Executing overrides: "${command || 'sys-continue'}"`;
+            logArea.appendChild(userLine);
+
+            const okLine = document.createElement('div');
+            okLine.className = 'success';
+            okLine.innerText = getTimestamp() + '[SYSTEM] Integrity verified. Resuming core cluster main loop...';
+            logArea.appendChild(okLine);
+
+            // 恢復執行
+            isRunning = true;
+            timer = setTimeout(loop, 500);
+        }
+    });
+
+    // 點擊視窗內任何地方都強制聚焦到輸入框
+    document.body.addEventListener('click', () => {
+        if (!isRunning) userInput.focus();
+    });
+
+    // 啟動！
+    // 剛開網頁時先跑一些初始化的假訊息
+    setTimeout(() => {
+        logArea.innerHTML = `<div>${getTimestamp()} [BOOT] Core Engine initialization sequence started...</div>`;
+        setTimeout(() => { logArea.innerHTML += `<div>${getTimestamp()} [BOOT] Allocating 32768MB Virtual Machine Heap Page...</div>`; }, 200);
+        setTimeout(() => { logArea.innerHTML += `<div>${getTimestamp()} [BOOT] Binding kernel hooks to multi-threaded scheduler...</div>`; }, 400);
+        setTimeout(() => { timer = setTimeout(loop, 600); }, 600);
+    }, 100);
+
+</script>
+</body>
+</html>
+
